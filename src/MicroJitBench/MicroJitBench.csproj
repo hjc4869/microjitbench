@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>mjb</AssemblyName>
+    <RootNamespace>MicroJitBench</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <!-- Lets `dotnet run` (JIT mode, for development) work with a newer installed runtime. -->
+    <RollForward>Major</RollForward>
+
+    <!-- Single small native executable: NativeAOT, no reflection-heavy features, no ICU. -->
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <StripSymbols>true</StripSymbols>
+    <!-- No separate .dbg/.pdb/.dSYM next to the executable in Release. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <NativeDebugSymbols Condition="'$(Configuration)' == 'Release'">false</NativeDebugSymbols>
+    <CopyOutputSymbolsToPublishDirectory Condition="'$(Configuration)' == 'Release'">false</CopyOutputSymbolsToPublishDirectory>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    Bind OS entry points statically at link time instead of dlopen()ing them at run time.
+    Each OS gets its own library key so that functions which only exist on one OS are
+    never linked into another OS's executable.
+  -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('linux'))">
+    <DirectPInvoke Include="libc" />
+    <DirectPInvoke Include="libc.so.6" />
+  </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <DirectPInvoke Include="libc" />
+    <DirectPInvoke Include="/usr/lib/libSystem.B.dylib" />
+  </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win'))">
+    <DirectPInvoke Include="kernel32" />
+  </ItemGroup>
+
+</Project>

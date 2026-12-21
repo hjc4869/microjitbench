@@ -1,0 +1,6 @@
+# AsmGen test set "calib2" (converted from AsmGen/Program.cs): Extended ROB range for very large cores.
+# usage: mjb --plan plans/calib2.txt [-i iterations] [-a cpu] [--out dir]
+# format: test  low:high:step  [key=value ...]   (# starts a comment)
+
+rob              16:2048:16
+zerorob          16:2048:16

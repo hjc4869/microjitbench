@@ -1,0 +1,35 @@
+# AsmGen test set "calib" (converted from AsmGen/Program.cs): Coarse, wide ranges covering both a big core and a small core. Run with reduced -iterations to locate knees quickly.
+# usage: mjb --plan plans/calib.txt [-i iterations] [-a cpu] [--out dir]
+# format: test  low:high:step  [key=value ...]   (# starts a comment)
+
+rob              16:1024:8
+zerorob          16:1024:8
+intrf            16:640:8
+fprf             16:768:8
+flagrf           16:640:8
+ldq              8:512:8
+stq              8:384:4
+stq512           8:384:4
+bob              8:512:8
+mixintvec128     16:1024:8
+fadd128rf        16:768:8
+fadd256rf        16:768:8
+fadd256and32rf   16:768:8
+vec512rf         16:768:8
+maskrf           8:256:4
+addsched         4:256:4
+mulsched         4:192:4
+leasched         4:192:4
+jumpsched        4:192:4
+takenjumpsched   4:384:4
+mixaddjumpsched  8:640:8
+loadsched        4:192:4
+storesched       4:192:4
+storedatasched   4:192:4
+faddsched        4:512:8
+fmulsched        4:512:8
+fadd128sched     4:256:4
+fadd256sched     4:256:4
+cvtsched         4:256:4
+returnstack      1:256:1
+addloop          4:2048:16

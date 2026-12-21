@@ -1,0 +1,36 @@
+# Every count over half the range of big.txt, for small cores.
+# For the knees alone, tools/quick.py needs far fewer points.
+# usage: mjb --plan plans/small.txt [-i iterations] [-a cpu] [--out dir]
+# format: test  low:high:step  [key=value ...]   (# starts a comment)
+
+rob              16:512:1
+zerorob          16:512:1
+intrf            16:320:1
+fprf             16:384:1
+flagrf           16:320:1
+ldq              8:256:1
+stq              8:192:1
+stq512           8:192:1
+bob              8:256:1
+mixintvec128     16:512:1
+fadd128rf        16:384:1
+fadd256rf        16:384:1
+fadd256and32rf   16:384:1
+vec512rf         16:384:1
+maskrf           8:128:1
+addsched         4:128:1
+mulsched         4:96:1
+leasched         4:96:1
+jumpsched        4:96:1
+takenjumpsched   4:192:1
+mixaddjumpsched  8:320:1
+loadsched        4:96:1
+storesched       4:96:1
+storedatasched   4:96:1
+faddsched        4:256:1
+fmulsched        4:256:1
+fadd128sched     4:128:1
+fadd256sched     4:128:1
+cvtsched         4:128:1
+returnstack      1:128:1
+addloop          4:4096:4

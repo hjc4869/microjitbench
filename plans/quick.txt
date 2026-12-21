@@ -1,0 +1,60 @@
+# Test set for tools/quick.py: wide, coarse ranges that locate the knees of any core. quick.py then
+# measures every count around each knee of the structure and scheduler tests more precisely.
+# Tests this CPU cannot run are skipped.
+# format: test  low:high:step  [key=value ...]   (step xN = geometric; # starts a comment)
+
+rob               16:1024:x1.06
+zerorob           16:1024:x1.06
+intrf             16:640:x1.06
+fprf              16:768:x1.06
+flagrf            16:640:x1.06
+mixintvec128      16:1024:x1.06
+fadd128rf         16:768:x1.06
+fadd256rf         16:768:x1.06
+fadd256and32rf    16:768:x1.06
+vec512rf          16:768:x1.06
+maskrf            8:320:x1.06
+ldq               8:512:x1.06
+stq               8:384:x1.06
+stq512            8:384:x1.06
+bob               8:512:x1.06
+
+addsched          4:320:x1.06
+mulsched          4:256:x1.06
+maddsched         4:256:x1.06
+leasched          4:256:x1.06
+pdepsched         4:256:x1.06
+rorsched          4:256:x1.06
+shlsched          4:256:x1.06
+jumpsched         4:256:x1.06
+takenjumpsched    4:256:x1.06
+mixaddjumpsched   8:512:x1.06
+loadsched         4:256:x1.06
+storesched        4:256:x1.06
+storedatasched    4:256:x1.06
+faddsched         4:384:x1.06
+fmulsched         4:384:x1.06
+fcmpsched         4:384:x1.06
+fadd128sched      4:384:x1.06
+fadd256sched      4:384:x1.06
+fma256sched       4:384:x1.06
+cvtsched          4:256:x1.06
+aesesched         4:256:x1.06
+jscvtsched        4:256:x1.06
+fmovsched         4:256:x1.06
+
+returnstack       1:128:1
+addloop           4:16384:x1.06  iterations=500000
+noploop           4:16384:x1.06  iterations=500000
+btb4unconditional   iterations=500000
+btb8unconditional   iterations=500000
+btb16unconditional  iterations=500000
+btb32unconditional  iterations=500000
+btb64unconditional  iterations=500000
+btb4conditional     iterations=500000
+btb8conditional     iterations=500000
+btb16conditional    iterations=500000
+btb32conditional    iterations=500000
+# Long patterns need many iterations to be learned, so the history stops at 8192 here.
+branchhist        2:8192:x1.5  branches=1,8,32,128,512  iterations=500000
+indirectbranch    2:512:x1.5   branches=1,8,64,512  iterations=500000

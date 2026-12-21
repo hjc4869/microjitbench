@@ -424,3 +424,6 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# microjitbench: source folders that the generic build-output rules above would hide
+!src/**/Emit/Arm64/
