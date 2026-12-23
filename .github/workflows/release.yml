@@ -1,0 +1,107 @@
+# Builds and tests mjb natively on every supported platform, then packs all executables, the Python
+# tools and the plans into one bundle. Pushing a tag v<version> releases it on GitHub; a manual run
+# only builds it and keeps the zip as a workflow artifact.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64,   os: ubuntu-24.04 }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm }
+          - { rid: win-x64,     os: windows-2025 }
+          - { rid: win-arm64,   os: windows-11-arm }
+          - { rid: osx-arm64,   os: macos-26 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: ./build.${{ runner.os == 'Windows' && 'cmd' || 'sh' }} ${{ matrix.rid }}
+
+      - name: Self test
+        shell: bash
+        run: artifacts/${{ matrix.rid }}/mjb selftest --smoke
+
+      # Shared runners are too noisy for the numbers to mean anything; this checks that the tools work.
+      - name: Quick mode
+        shell: bash
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} tools/quick.py --name CI --only rob -o "$RUNNER_TEMP/ci.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.rid }}
+          path: artifacts/${{ matrix.rid }}
+          if-no-files-found: error
+
+  bundle:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # to create the release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts   # -> artifacts/<rid>/mjb, the layout of a local build
+          pattern: '*-*64'
+
+      - name: Read the version
+        run: |
+          chmod +x artifacts/*/mjb   # workflow artifacts do not keep the executable bit
+          version=$(artifacts/linux-x64/mjb version | awk '{ print $2 }')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match mjb version $version"
+            exit 1
+          fi
+          echo "bundle=microjitbench-$version" >> "$GITHUB_ENV"
+
+      - name: Pack
+        run: |
+          git archive --prefix="$bundle/" HEAD README.md plans tools | tar -x
+          cp -r artifacts "$bundle/"
+          tar -czf "$bundle.tar.gz" --owner=0 --group=0 "$bundle"
+          zip -qr "$bundle.zip" "$bundle"
+          unzip -l "$bundle.zip"
+
+      - name: Test the bundle
+        run: |
+          for unpack in "tar -xzf $PWD/$bundle.tar.gz" "unzip -q $PWD/$bundle.zip"; do
+            dir=$(mktemp -d)
+            (cd "$dir" && $unpack && cd "$bundle" && tools/quick.py --name CI --only rob)
+            for rid in linux-x64 linux-arm64 osx-arm64; do test -x "$dir/$bundle/artifacts/$rid/mjb"; done
+            for rid in win-x64 win-arm64; do test -f "$dir/$bundle/artifacts/$rid/mjb.exe"; done
+          done
+
+      - name: Keep the bundle of a manual run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.bundle }}.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$bundle.tar.gz" "$bundle.zip" --verify-tag --title "$bundle" --generate-notes

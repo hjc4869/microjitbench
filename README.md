@@ -41,6 +41,52 @@ Page sizes:
 - `-v` reports the page size each allocation actually got; on Linux it also reports how much
   is really huge-page backed, read from `/proc/self/smaps`.
 
+## Download
+
+Each [release](https://github.com/hjc4869/microjitbench/releases) is one bundle for all platforms, as
+`.zip` or `.tar.gz` with the same contents:
+
+```
+microjitbench-<version>/
+  artifacts/<rid>/mjb    linux-x64, linux-arm64, osx-arm64; mjb.exe in win-x64, win-arm64
+  tools/                 Python scripts: quick mode, plots, log import (Python 3.8+, no packages)
+  plans/                 ready-made sets of tests
+  README.md
+```
+
+This is the layout of a checkout after a build, so the commands under [Usage](#usage) and
+[Quick mode](#quick-mode-one-core-one-file-one-plot) work from the unpacked folder. `tools/quick.py`
+picks the executable for the machine it runs on. Where this file says `mjb`, use the path of that
+executable, or put its folder on your `PATH`.
+
+Linux (glibc 2.34 or newer: Ubuntu 22.04, Debian 12, RHEL 9, ...), here on x64:
+
+```bash
+artifacts/linux-x64/mjb selftest --smoke          # does everything work on this machine?
+```
+```bash
+artifacts/linux-x64/mjb rob -r 16:640:8 -i 100000 -a 2   # one test, CSV on stdout
+```
+```bash
+tools/quick.py -a 2 --name "Core A" --only rob,intrf,ldq   # a few tests -> core-a.json, core-a.svg
+```
+
+macOS (12 or newer, Apple silicon) is the same with `artifacts/osx-arm64/mjb`. The executables are
+not notarized, so if you downloaded the bundle with a browser, clear the quarantine flag first:
+
+```bash
+xattr -dr com.apple.quarantine .
+```
+
+Windows (`win-arm64` on ARM64):
+
+```bat
+artifacts\win-x64\mjb.exe selftest --smoke
+python tools\quick.py -a 2 --name "Core A" --only rob,intrf,ldq
+```
+
+Leave out `--only` to run every test, which takes a few minutes.
+
 ## Building
 
 You need the .NET 10 SDK or newer. NativeAOT also needs the platform linker: clang on Linux,
@@ -202,6 +248,22 @@ The results were checked against AsmGen's own gcc-built `calib` binary on the sa
 reorder buffer, integer register file, load queue, store queue and integer scheduler. Both binaries
 put every knee at the same count. mjb's absolute times run slightly lower because it uses a
 high-resolution clock, where AsmGen's timer has 1 ms granularity.
+
+## Releasing
+
+[`release.yml`](.github/workflows/release.yml) builds `mjb` on a native GitHub runner for each
+platform, runs `selftest --smoke` and a one-test quick mode there, then packs and tests the bundle.
+
+1. Set the new version in both [`MicroJitBench.csproj`](src/MicroJitBench/MicroJitBench.csproj)
+   (`Version`) and [`Program.cs`](src/MicroJitBench/Program.cs) (`Version`), and commit.
+2. Push a tag with that version. The workflow stops if the tag and `mjb version` differ.
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+To try the pipeline without releasing, run it by hand from the Actions tab on a branch. The bundle
+is then kept as an artifact of that run.
 
 ## Differences from AsmGen
 
